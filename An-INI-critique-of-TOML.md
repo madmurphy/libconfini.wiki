@@ -2,7 +2,7 @@ _Be conservative in what you do, be liberal in what you accept from others._
 
 — [Postel's law][1]
 
-Comparing TOML and INI is not straightforward. The first is a unique standard, the second is a federation of dialects. All INI dialects however are well defined (every INI file is parsed by some application, and by studying a parser's source code it is always [possible to deduce its rules][2]), and, if one looks closely, the number of INI dialects actually used in the wild is not infinite. **libconfini** tries to acknowledge, catalogue and extend many of them, so that what was once an informal standard becomes a flexible standard engraved by years of common habits. In referring to “the INI format” this document implicitly refers to that fluid format that **libconfini** is able to parse.
+Comparing TOML and INI is not straightforward. The first is a unique standard, the second is a federation of dialects. All INI dialects however are well defined (every INI file is parsed by some application, and by studying a parser's source code it is [possible to deduce its rules][2]), and, if one looks closely, the number of INI dialects actually used in the wild is not infinite. **libconfini** tries to acknowledge, catalogue and extend many of them, so that what was once an informal standard becomes a flexible standard engraved by years of common habits. In referring to “the INI format” this document implicitly refers to that fluid format that **libconfini** is able to parse.
 
 Although it claims to be a human-friendly language, TOML constitutes a step back into something more robotic and primitive if compared to INI files and **libconfini**'s approach.
 
@@ -15,9 +15,11 @@ Writing a harsh critique of someone else's efforts is never a pleasant task. But
 
 ## 1. Data types
 
-A TOML document rigidly _defines_ data types. This means that writing `89` and writing `"89"` are two very different things (the first is a number, the second is a string). And this also means that a compliant TOML parser _must_ respond to type changes in a TOML document. Today you write `"89"`, your application receives a string and everything goes well, but tomorrow you write `89` and your application _must_ receive a number…
+A TOML document syntactically _defines_ data types. This means that writing `89` and writing `"89"` are two different things (the first is a number, the second is a string). And this also means that a compliant TOML parser _must_ respond to type changes in a TOML document. Today you write `"89"`, your application receives a string and everything goes well, but tomorrow you write `89` and your application _must_ receive a number…
 
-…and crash. Of course no application would let anyone do that. Any senseful application using TOML for its configuration will be either tolerant towards improper data types, or will be obstinate and refuse type changes. In the first scenario you will have a non-compliant TOML parser (basically an INI parser), in the second scenario you will have a parser slightly more stupid than an INI parser and still non-compliant (it does not allow a TOML document to define a data type). The question is then: why giving the configuration file the power to speak about data types when at the end of the day it does not have this power (the application does)? The whole thing sounds like “You decide. No, wait, I decide.”
+…and crash.
+
+Of course no application would let anyone do that. Any senseful application using TOML for its configuration will be either tolerant towards improper data types, or will be obstinate and refuse type changes. In the first scenario you will have a non-compliant TOML parser (basically an INI parser), in the second scenario you will have a parser slightly more stupid than an INI parser and still non-compliant (it does not allow a TOML document to define a data type). The question is then: why giving the configuration file the power to speak about data types when at the end of the day it does not have this power (the application does)? The whole thing sounds like “You decide. No, wait, I decide.”
 
 In INI files everything is _a castable string_. It means that an application always receives a string, and such string is always able to produce a boolean, a number, a simple string, or _an array of castable strings_, without generating errors. But the application decides what to pick up and how to react to it, not the configuration file. If you want to tell the human about it, write it in a comment, but don't give the configuration file the illusion of a power it does not possess.
 
@@ -148,7 +150,7 @@ wishes = [ "I am fine" ]
 
 As in the C language, in INI files _a one-member array and a simple value are stored in the same way_. Of course you can declare a one-member array in INI files: just write a simple string.
 
-If you have ever dealt with m4 macro arguments you will know the beauty of this.
+Thanks to this, INI arrays do not constitute a syntactically distinct type and any string can be parsed as an array. If you have ever dealt with m4 macro arguments you will know the beauty of this.
 
 
 ## 6. Array delimiters
@@ -223,6 +225,8 @@ Although a human would have no idea of what it could possibly mean (and probably
 A configuration file is meant to be edited by a human – possibly someone who has only **Microsoft Notepad** as text editor and has never heard of TOML or INI before – and editing it should feel like a natural and welcomed thing to do, not like hacking a program source code, especially if this does not give any expressive advantage. If a person who has never heard of TOML sees the following configuration file,
 
 ```
+# TOML
+
 ["bank"]
 "ip" = "192.168.1.1"
 "square root" = 15000
@@ -237,11 +241,12 @@ how is the person supposed to know that `"ip"` can be written also without quote
 INI, on the other hand, encourages human-friendly comments for explaining what is not immediately visible.
 
 ```
+# INI
 
 [bank]
 ip = 192.168.1.1
 square root = 15000
- 
+
 [client]
 helloworld = sunny  # it is possible to write a comma-separated list here
 foo = 9234
@@ -250,17 +255,47 @@ foo = 9234
 You can write comments in TOML as well, of course. But the risk is is that they will end up being a list of things to avoid that have nothing to do with the application you are configuring, rather than suggestions of what is possible to do.
 
 ```
+# TOML
+
 ["bank"]
 "ip" = "192.168.1.1"    # you can remove the quotes from "ip" if you want
 "square root" = 15000   # do not remove the quotes from "square root", TOML forbids it
- 
+
 ["client"]
 "helloworld" = ["sunny"]    # `["sunny"]` is not a section name
 "foo" = "9234"  # do not remove the quotes from "9234", it is not a number
 ```
 
 
-## 13. Aesthetics
+## 13. Genesis
+
+Configuration file formats are born out of necessity, and different applications can have different requirements. There are cases where a configuration file differs substantially from the INI format. It is not rare in these situations that developers have ended up abandoning a widespread and solid configuration format such as INI only after realizing that they had no other choice and not without pain.
+
+In this respect, the way **libconfini** was born is paradigmatic. It was born for an application – an editor – and that application had a very peculiar task: read different types of INI files written in the real world for GNU/Unix/Linux applications. What better scenario for creating a parser?
+
+The genesis of TOML instead is quite different. Someone without a parser [decided that unquoted strings in INI files _are ugly_ and forbad them][6]. A lot of rules have then been added afterwards on paper, without really thinking of any real case usage and only keeping JSON as a reference point.
+
+In the beginning it was still only a specification. Many people, enthusiastic to read finally _a specification of something somewhere_, started to create their own parser for the newborn language. And that was the moment when problems began to appear.
+
+When you write a parser you might indeed begin to notice contradictions in an apparently unflawed rule, your code might start to become unnecessarily complex because of absurd edge cases, and you might realize that the language you are trying to parse is not that well designed after all.
+
+And even if you do survive the process of writing a parser that is fully compliant with TOML ([some people don't][7]), you still have done only half of the job, that of writing a parser, without really thinking of any real case usage. It is still possible that you have completely wasted your time after all.
+
+There are of course cases where TOML works just fine, and these are the cases where JSON would also work fine (although one has always to tolerate TOML's idea to introduce a syntax for dates). But where JSON works fine, also many other JSON dialects more human-friendly than TOML do.
+
+
+## 14. Human-friendly vs. human-readable
+
+“Human-friendly” and “human-readable” might sound as synonyms, but often they are not. Some texts can be very easy to read but hard to edit.
+
+An inscription on the front of the Pantheon in Rome says “Marcus Agrippa, son of Lucius, made this building when consul for the third time”. This is a very human-readable text if you know a bit of Latin. But in order to edit it you would need a ladder, a chisel and the wish to ruin a millenary monument – please do not try to do it.
+
+An emblematic example of this in file formats is JSON. Due to curly brackets, a systematic indentation and a strict syntax it is probably one of the most human-readable serialization formats. But exactly because of the same reasons it is not the most human-friendly one.
+
+Similarly, if used with a syntax highlighter, the human-readability of TOML is comparable to that of INI. Its human-friendliness, instead, lies a few steps below.
+
+
+## 15. Aesthetics
 
 Appearence has its importance too. TOML's specification comes with the following example for illustrating the language:
 
@@ -336,34 +371,6 @@ hosts = alpha, omega
 ```
 
 For a parsing example, please have a look at `examples/miscellanea/toml-like.c`.
-
-
-## 14. Genesis
-
-Configuration file formats are born out of necessity, and different applications can have different requirements. There are cases where a configuration file differs substantially from the INI format. It is not rare in these situations that developers have ended up abandoning a widespread and solid configuration format such as INI only after realizing that they had no other choice and not without pain.
-
-In this respect, the way **libconfini** was born is paradigmatic. It was born for an application – an editor – and that application had a very peculiar task: read different types of INI files written in the real world for GNU/Unix/Linux applications. What better scenario for creating a parser?
-
-The genesis of TOML instead is quite different. Someone without a parser [decided that unquoted strings in INI files _are ugly_ and forbad them][6]. A lot of rules have then been added afterwards on paper, without really thinking of any real case usage and only keeping JSON as a reference point.
-
-In the beginning it was still only a specification. Many people, enthusiastic to read finally _a specification of something somewhere_, started to create their own parser for the newborn language. And that was the moment when problems began to appear.
-
-When you write a parser you might indeed begin to notice contradictions in an apparently unflawed rule, your code might start to become unnecessarily complex because of absurd edge cases, and you might realize that the language you are trying to parse is not that well designed after all.
-
-And even if you do survive the process of writing a parser that is fully compliant with TOML ([some people don't][7]), you still have done only half of the job, that of writing a parser, without really thinking of any real case usage. It is still possible that you have completely wasted your time after all.
-
-There are of course cases where TOML works just fine, and these are the cases where JSON would also work fine (although one has always to tolerate TOML's idea to introduce a syntax for dates). But where JSON works fine, also many other JSON dialects more human-friendly than TOML do.
-
-
-## 15. Human-friendly vs. human-readable
-
-“Human-friendly” and “human-readable” might sound as synonyms, but often they are not. Some texts can be very easy to read but hard to edit.
-
-An inscription on the front of the Pantheon in Rome says “Marcus Agrippa, son of Lucius, made this building when consul for the third time”. This is a very human-readable text if you know a bit of Latin. But in order to edit it you would need a ladder, a chisel and the wish to ruin a millenary monument – please do not try to do it.
-
-An emblematic example of this in file formats is JSON. Due to curly brackets, a systematic indentation and a strict syntax it is probably one of the most human-readable serialization formats. But exactly because of the same reasons it is not the most human-friendly one.
-
-Similarly, if used with a syntax highlighter, the human-readability of TOML is comparable to that of INI. Its human-friendliness, instead, lies a few steps below.
 
 
 External links
