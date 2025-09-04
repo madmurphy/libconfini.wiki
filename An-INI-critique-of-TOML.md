@@ -595,7 +595,7 @@ Last revision: October 2021
   [2]: INI-formats
   [3]: https://toml.io/en/v1.0.0
   [4]: https://github.com/toml-lang/toml/tree/8296d6ba97aaaf3151a32a22ed0513301ac650bf
-  [5]: http://hjson.org/
+  [5]: http://hjson.github.io/
   [6]: https://github.com/toml-lang/toml/blob/8296d6ba97aaaf3151a32a22ed0513301ac650bf/README.md#Example
   [7]: https://github.com/toml-lang/toml/issues/411#issuecomment-219203431
   [8]: https://github.com/avakar/pytoml/issues/15#issuecomment-217739462
